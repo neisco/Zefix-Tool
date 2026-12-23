@@ -33,8 +33,9 @@ export function calculateConfidence(inputName: string, inputCity: string, zefixN
   let nameScore = 0;
   let cityScore = 0;
 
-  // City match check
-  if (cleanInputCity === cleanZefixCity || cleanZefixCity.includes(cleanInputCity) || cleanInputCity.includes(cleanZefixCity)) {
+  // City match check (leerer Ort ist keine Übereinstimmung)
+  const hasBothCities = cleanInputCity !== '' && cleanZefixCity !== '';
+  if (hasBothCities && (cleanInputCity === cleanZefixCity || cleanZefixCity.includes(cleanInputCity) || cleanInputCity.includes(cleanZefixCity))) {
     cityScore = 100;
   } else {
     // Falls der Ort komplett falsch ist, starke Abwertung
@@ -62,6 +63,11 @@ export function calculateConfidence(inputName: string, inputCity: string, zefixN
       
       nameScore = Math.max(0, similarity);
     }
+  }
+
+  // Ohne Ortsangabe lässt sich der Ort nicht prüfen: maximal 70%, also manuelle Auswahl
+  if (!hasBothCities) {
+    return Math.round(nameScore * 0.7);
   }
 
   // Gewichtung: 70% Name, 30% Ort

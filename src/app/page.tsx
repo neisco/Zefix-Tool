@@ -2,7 +2,7 @@
 
 import { useState, useRef } from 'react';
 import { Upload, Download, Search, CheckCircle2, AlertCircle, HelpCircle, Loader2, Play, Sparkles } from 'lucide-react';
-import { InputRow, EnrichedRow, ZefixMatch, RowStatus } from '@/types';
+import { EnrichedRow, RowStatus } from '@/types';
 import { parseExcelFile, exportToExcel } from '@/lib/excel';
 import { fetchZefixData, zefixQueue } from '@/lib/zefix';
 
@@ -31,8 +31,8 @@ export default function Home() {
         selectedForExport: false
       }));
       setRows(initialRows);
-    } catch (err: any) {
-      setError(err.message || 'Fehler beim Lesen der Excel-Datei');
+    } catch (err) {
+      setError((err instanceof Error && err.message) || 'Fehler beim Lesen der Excel-Datei');
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) {
@@ -53,7 +53,7 @@ export default function Home() {
 
     setRows(currentRows => currentRows.map(row => {
       if (row.status === 'Nicht gesucht' || row.status === 'Fehler') {
-        return { ...row, status: 'Suche läuft' };
+        return { ...row, status: 'Suche läuft', errorMessage: undefined };
       }
       return row;
     }));
@@ -90,10 +90,11 @@ export default function Home() {
               };
             }
           }));
-        } catch (err: any) {
+        } catch (err) {
+          const errorMessage = err instanceof Error ? err.message : 'Unbekannter Fehler';
           setRows(current => current.map(r => {
             if (r.input.id !== row.input.id) return r;
-            return { ...r, status: 'Fehler', errorMessage: err.message };
+            return { ...r, status: 'Fehler', errorMessage };
           }));
         } finally {
           pendingCount--;

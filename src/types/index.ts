@@ -2,20 +2,21 @@ export interface InputRow {
   id: string; // Generierte UUID für interne Referenz
   Name: string;
   Ort: string;
-  Vermögensverwalter?: string;
-  Trustee?: string;
-  Aufsichtsorganisation?: string;
-  [key: string]: any; // Falls noch weitere Spalten vorhanden sind
+  original: Record<string, unknown>; // Unveränderte Excel-Zeile für den Export
 }
 
-export interface ZefixMatch {
+export interface ZefixFirm {
   uid: string;
+  ehraid?: number;
   name: string;
   address: string;
   legalForm: string;
   status: string;
   canton: string;
   municipality: string;
+}
+
+export interface ZefixMatch extends ZefixFirm {
   confidenceScore: number;
 }
 

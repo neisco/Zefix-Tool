@@ -1,4 +1,4 @@
-import { ZefixMatch } from '../types';
+import { ZefixFirm, ZefixMatch } from '../types';
 import { calculateConfidence } from './matching';
 
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
@@ -19,15 +19,16 @@ export async function fetchZefixData(name: string, ort: string): Promise<ZefixMa
     }
 
     const data = await response.json();
-    const mappedResults = data.results || [];
+    const mappedResults: ZefixFirm[] = data.results || [];
 
     // Verarbeite und bewerte die Ergebnisse
-    const matches: ZefixMatch[] = mappedResults.map((firm: any) => {
+    const matches: ZefixMatch[] = mappedResults.map((firm) => {
       const firmCity = firm.municipality || firm.canton || '';
       const confidence = calculateConfidence(name, ort, firm.name, firmCity);
 
       return {
         uid: firm.uid,
+        ehraid: firm.ehraid,
         name: firm.name,
         address: firm.address,
         legalForm: firm.legalForm,

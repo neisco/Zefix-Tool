@@ -13,7 +13,7 @@ export function parseExcelFile(file: File): Promise<InputRow[]> {
         const firstSheetName = workbook.SheetNames[0];
         const worksheet = workbook.Sheets[firstSheetName];
         
-        const rawData: any[] = xlsx.utils.sheet_to_json(worksheet, { defval: '' });
+        const rawData: Record<string, unknown>[] = xlsx.utils.sheet_to_json(worksheet, { defval: '' });
         
         if (rawData.length === 0) {
           return reject(new Error('Die Excel-Datei ist leer.'));
@@ -21,10 +21,9 @@ export function parseExcelFile(file: File): Promise<InputRow[]> {
 
         // Normalize keys
         const normalizedData = rawData.map(row => {
-          const newRow: any = {};
+          const newRow: Record<string, unknown> = {};
           for (const key of Object.keys(row)) {
             newRow[key.trim().toLowerCase()] = row[key];
-            newRow[key] = row[key]; // keep original
           }
           return newRow;
         });
@@ -37,14 +36,11 @@ export function parseExcelFile(file: File): Promise<InputRow[]> {
           return reject(new Error(`Fehlende Pflichtspalten. Bitte stellen Sie sicher, dass Spalten für "Name" (oder Firma) und "Ort" (oder Sitz) existieren.`));
         }
 
-        const parsedData: InputRow[] = normalizedData.map((row) => ({
+        const parsedData: InputRow[] = normalizedData.map((row, index) => ({
           id: crypto.randomUUID(),
-          Name: String(row.name || row.firma || row.firmenname || row.Name || '').trim(),
-          Ort: String(row.ort || row.sitz || row.gemeinde || row.Ort || '').trim(),
-          Vermögensverwalter: row['vermögensverwalter'] ? String(row['vermögensverwalter']) : undefined,
-          Trustee: row['trustee'] ? String(row['trustee']) : undefined,
-          Aufsichtsorganisation: row['aufsichtsorganisation'] ? String(row['aufsichtsorganisation']) : undefined,
-          ...row
+          Name: String(row.name || row.firma || row.firmenname || '').trim(),
+          Ort: String(row.ort || row.sitz || row.gemeinde || '').trim(),
+          original: rawData[index]
         }));
 
         const filteredData = parsedData.filter(row => row.Name !== '' || row.Ort !== '');
@@ -63,8 +59,7 @@ export function parseExcelFile(file: File): Promise<InputRow[]> {
 export function exportToExcel(enrichedRows: EnrichedRow[], filename: string = 'Zefix_Export.xlsx') {
   const exportData = enrichedRows.map(row => {
     // Originaldaten
-    const data: any = { ...row.input };
-    delete data.id; // Interne ID nicht exportieren
+    const data: Record<string, unknown> = { ...row.input.original };
 
     // Zefix Anreicherung
     if (row.selectedMatch) {
@@ -75,7 +70,9 @@ export function exportToExcel(enrichedRows: EnrichedRow[], filename: string = 'Z
       data['Status'] = row.selectedMatch.status;
       data['Match Status'] = row.status;
       data['Match Confidence'] = `${row.selectedMatch.confidenceScore}%`;
-      data['Quelle'] = `https://www.zefix.ch/de/search/entity/list/firm/${row.selectedMatch.uid.replace(/-/g, '')}`;
+      data['Quelle'] = row.selectedMatch.ehraid
+        ? `https://www.zefix.ch/de/search/entity/list/firm/${row.selectedMatch.ehraid}`
+        : '';
     } else {
       data['Zefix Name'] = '';
       data['Adresse'] = '';
